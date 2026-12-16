@@ -1,14 +1,15 @@
 {
   "name": "jizu-matching",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "check": "vue-tsc --noEmit && node --experimental-strip-types tests/content.mjs",
+    "check": "vue-tsc --noEmit && node --experimental-strip-types tests/content.mjs && node --experimental-strip-types tests/data.mjs",
     "build": "npm run check && vite build && node scripts/offline.mjs",
     "preview": "vite preview",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/browser.mjs",
+    "test:station": "node tests/station.mjs"
   },
   "dependencies": {
     "lucide-vue-next": "0.468.0",

@@ -7,7 +7,7 @@ import { bank } from '../src/bank/index.ts'
 import { diagrams } from '../src/diagrams/index.ts'
 const out = resolve(process.env.SHOTS || 'test-results')
 const url = process.env.SITE || 'http://127.0.0.1:4173/'
-const file = pathToFileURL(resolve('offline/计组·连线专项训练.html')).href
+const file = pathToFileURL(resolve('offline/计组·期末复习工作站.html')).href
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.BROWSER || 'chrome', headless: true })
 const errors = [],
@@ -154,6 +154,7 @@ try {
   await goto(p)
   await save(p, '01-home-1440')
   await fits(p, 'home')
+  await click(p,'连线专项')
   await click(p, '开始练习')
   await p.locator('.board').waitFor()
   await save(p, '02-practice-1440')
@@ -186,14 +187,14 @@ try {
   await click(p, '我的收藏')
   assert.equal(await p.locator('.topic').count(), 1)
   await click(p, '错题本')
-  await click(p, '只练错题')
+  await click(p, '只练连线错题')
   assert.equal(await p.locator('.wire').count(), 0)
   await solve(p)
   await click(p, '提交答案')
   await click(p, '错题本')
   assert.equal(await p.locator('.topic').count(), 0)
   await click(p, '学习首页')
-  await click(p, '继续上次练习')
+  await click(p, '继续上次学习')
   assert.equal(await p.locator('.wire.ok').count(), 2)
   note(
     'Desktop drag/click, edit, undo, clear, uniqueness, correction, retry, progress, favorites and wrong book OK',
@@ -218,6 +219,7 @@ try {
   await click(p, '重新练习')
   assert.equal(await p.locator('.wire').count(), 0)
   await click(p, '学习首页')
+  await click(p,'连线专项')
   await p.locator('.feature').first().click()
   await click(p, '开始考试')
   for (let id = 1; id <= 19; id++) {
@@ -252,6 +254,7 @@ try {
     await goto(page)
     await fits(page, 'home' + width)
     if (width !== 1440) await save(page, 'home-' + width)
+    await click(page,'连线专项')
     assert.equal(await page.locator('.topic').count(), 19)
     let worst = 0,
       lines = 0
@@ -302,6 +305,7 @@ try {
   })
   await local.context().setOffline(true)
   await goto(local, 'home', file)
+  await click(local,'连线专项')
   await click(local, '开始练习')
   await solve(local)
   await click(local, '提交答案')

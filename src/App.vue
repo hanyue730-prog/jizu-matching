@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, watch } from 'vue'
+import { ref, computed, nextTick, watch } from 'vue';
 import {
   BookOpen,
   House,
@@ -11,7 +11,7 @@ import {
   Link2,
   Check,
   Clock3,
-} from 'lucide-vue-next'
+} from 'lucide-vue-next';
 import {
   s,
   go,
@@ -22,52 +22,72 @@ import {
   message,
   notify,
   storageFailed,
-} from './store'
-import Library from './components/Library.vue'
-import Report from './components/Report.vue'
-import Training from './components/Training.vue'
+} from './store';
+import { w, full } from './study/model';
+import Dashboard from './study/Dashboard.vue';
+import Browse from './study/Browse.vue';
+import Desk from './study/Desk.vue';
+import Knowledge from './study/Knowledge.vue';
+import Exams from './study/Exams.vue';
+import Library from './components/Library.vue';
+import Report from './components/Report.vue';
+import Training from './components/Training.vue';
 const popup = ref<HTMLDialogElement>(),
   modal = ref(''),
   shareText = ref(''),
-  copyField = ref<HTMLInputElement>()
-const file = location.protocol === 'file:'
-const nav = [
-  { id: 'home', name: '学习首页', icon: House },
-  { id: 'wrongbook', name: '错题本', icon: BookMarked },
-  { id: 'collection', name: '我的收藏', icon: Star },
-] as const
-const question = computed(() => s.page === 'question')
+  copyField = ref<HTMLInputElement>();
+const file = location.protocol === 'file:';
+const nav = {
+  home: '首页',
+  match: '连线专项',
+  short: '简答专项',
+  calc: '计算专项',
+  mocks: '模拟考试',
+  guide: '知识点复习',
+  collection: '我的收藏',
+  wrongbook: '错题本',
+} as const;
+const inTest = computed(() => isExam.value || w.test.active);
+const question = computed(() => s.page === 'question');
 async function open(which: string) {
-  modal.value = which
-  await nextTick()
-  popup.value?.showModal()
+  modal.value = which;
+  await nextTick();
+  popup.value?.showModal();
 }
 watch(
   () => s.page,
   () => popup.value?.close(),
-)
+);
 async function share() {
-  const base = location.href.split('#')[0].split('?')[0]
-  shareText.value = base + (question.value ? '#/q/' + s.id : '#/home')
-  if (file) return open('copy')
+  const base = location.href.split('#')[0].split('?')[0];
+  shareText.value =
+    base +
+    (question.value
+      ? '#/q/' + s.id
+      : s.page === 'study'
+        ? '#/study/' + w.current
+        : s.page === 'guide'
+          ? '#/guide/' + w.topic
+          : '#/home');
+  if (file) return open('copy');
   try {
-    await navigator.clipboard.writeText(shareText.value)
-    notify(question.value ? '本题链接已复制' : '网站链接已复制')
+    await navigator.clipboard.writeText(shareText.value);
+    notify(question.value ? '本题链接已复制' : '网站链接已复制');
   } catch {
-    await open('copy')
-    copyField.value?.select()
+    await open('copy');
+    copyField.value?.select();
   }
 }
 function confirm() {
-  popup.value?.close()
-  if (modal.value === 'start') beginExam()
-  if (modal.value === 'finish') finishExam()
+  popup.value?.close();
+  if (modal.value === 'start') beginExam();
+  if (modal.value === 'finish') finishExam();
 }
 </script>
 <template>
   <header>
     <div class="wrap top">
-      <button class="brand" @click="!isExam && go('home')" aria-label="计组练习册首页">
+      <button class="brand" @click="!inTest && go('home')" aria-label="学习首页">
         <svg width="35" height="35" viewBox="0 0 36 36" fill="none" aria-hidden="true">
           <rect width="36" height="36" rx="10" fill="#bc673f" />
           <g stroke="#fff9ed" stroke-width="2" stroke-linecap="round">
@@ -87,32 +107,39 @@ function confirm() {
             />
           </g>
         </svg>
-        计组练习册
+        计组工作站
       </button>
-      <nav v-if="!isExam">
+      <nav v-if="!inTest" class="main-nav">
         <button
-          v-for="item in nav"
-          :key="item.id"
-          :class="{ active: s.page === item.id }"
-          @click="go(item.id)"
+          v-for="(label, id) in nav"
+          :key="id"
+          :class="{ active: s.page === id || (id === 'match' && question) }"
+          @click="go(id)"
         >
-          <component :is="item.icon" />{{ item.name }}
+          {{ label }}
         </button>
       </nav>
-      <div v-if="!isExam" class="actions header-buttons">
-        <button v-if="s.exam[1]?.sent && s.page === 'home'" class="text-button" @click="go('report')">
+      <div v-if="!inTest" class="actions header-buttons">
+        <button v-if="s.exam[1]?.sent && s.page === 'match'" class="text-button" @click="go('report')">
           上次成绩
         </button>
         <button class="outline share" @click="share">
-          <Share2 />{{ question ? '分享本题' : '分享网站' }}
+          <Share2 />{{
+            question || s.page === 'study' ? '分享本题' : s.page === 'guide' ? '分享考点' : '分享网站'
+          }}
         </button>
       </div>
       <div v-else class="exam-title"><Clock3 />模拟考试进行中</div>
     </div>
   </header>
-  <div v-if="storageFailed" class="warn">此浏览器限制本地存储，学习记录可能无法保留。</div>
+  <div v-if="storageFailed || full" class="warn">此浏览器限制本地存储，学习记录可能无法保留。</div>
   <Training v-if="question" @finish="open('finish')" @share="share" />
   <Report v-else-if="s.page === 'report'" @exam="open('start')" />
+  <Dashboard v-else-if="s.page === 'home'" />
+  <Browse v-else-if="s.page === 'short' || s.page === 'calc'" :key="s.page" :kind="s.page" />
+  <Desk v-else-if="s.page === 'study'" :key="w.current" :id="w.current" />
+  <Knowledge v-else-if="s.page === 'guide'" />
+  <Exams v-else-if="['mocks', 'paper', 'summary'].includes(s.page)" @exam="open('start')" />
   <Library v-else :key="s.page" @exam="open('start')" />
   <dialog ref="popup" class="modal" @click.self="popup?.close()">
     <div class="between">
